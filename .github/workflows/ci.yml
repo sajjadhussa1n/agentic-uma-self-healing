@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: tests (python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install core dependencies
+        # Deliberately core-only: the simulator, COD, the physics prior, the
+        # figures and the animation must all work without torch or langgraph.
+        # If a core module ever grows an optional import, CI catches it here.
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run test suite
+        run: python -m pytest tests -q
+
+      - name: Smoke-test the pipeline end to end
+        run: |
+          python main.py demo --sites 19 --ue 120 --seed 3 --steps 3 \
+            --resolution 45 --outdir ci-results
+          test -f ci-results/healing_animation.gif
+          test -f ci-results/run_summary.json
+
+      - name: Upload artefacts
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-artifacts
+          path: ci-results/
+          retention-days: 7
+
+  lint:
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install ruff
+      - run: ruff check src main.py scripts tests
+
+  optional-extras:
+    name: optional layers import cleanly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install RL and agent extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install gymnasium langgraph
+      - name: Gym environments build and step
+        run: |
+          python - <<'PY'
+          import sys; sys.path.insert(0, "src")
+          from selfheal.coc.env import ResidualUmaSelfHealingEnv, UmaSelfHealingEnv
+          for cls in (UmaSelfHealingEnv, ResidualUmaSelfHealingEnv):
+              env = cls(num_cells=57, num_ue=80)
+              obs, _ = env.reset(seed=1)
+              assert obs.shape == env.observation_space.shape, (cls.__name__, obs.shape)
+              env.step(env.action_space.sample() * 0.1)
+              print(cls.__name__, "ok", obs.shape)
+          PY
+      - name: Agent runs with the rule-based router
+        run: python main.py agent --script scripts/demo_session.txt --llm off

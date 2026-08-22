@@ -1,0 +1,48 @@
+# Default pipeline configuration.
+#   python main.py demo --config configs/default.yaml
+# Every field maps to a dataclass in src/selfheal/config.py.
+
+network:
+  num_cells: 57            # 19 tri-sector sites -- the TR 36.942 minimum
+  num_ue: 500
+  fc_ghz: 3.5
+  bandwidth_mhz: 20.0
+  bs_tx_power_dbm: 43.0
+  noise_figure_db: 7.0
+  seed: 7
+  wraparound: true         # torus embedding; requires a complete hex ring
+  enforce_spec_minimum: true
+  apply_shadow_fading: true
+  scenario: UMa
+
+cod:
+  n_probes_per_sector: 20
+  max_radius_factor: 1.5
+  probe_seed: 12345
+  load_drop_ratio: 0.3     # flag when live/baseline attached UEs falls below this
+  rsrp_drop_db: 3.0        # flag when median probe RSRP drops by more than this
+
+coc:
+  n_neighbor_sites: 6      # -> 18 controllable sectors
+  max_steps: 8
+  max_tilt_delta: 5.0      # deg per step, before hardware quantisation
+  max_power_delta_db: 6.0  # dB per step, before hardware quantisation
+  nominal_capacity_ue: 25
+  alpha: 0.3               # residual authority over the physics prior
+  prior_k_max: 3
+  coverage_threshold_db: 0.0
+  solved_victim_outage_pct: 5.0
+
+viz:
+  grid_resolution: 110
+  dpi: 110
+  fps: 1.4
+  sinr_vmin: -10.0
+  sinr_vmax: 25.0
+
+outdir: results
+policy: prior              # donothing | random | prior | residual
+model_path: null           # PPO checkpoint, required when policy == residual
+failed_site: null          # sector id identifying the site to fail; null = random
+n_outages: 1
+animate: true

@@ -1,0 +1,12 @@
+# A scripted agent session -- run with:  python main.py agent --script scripts/demo_session.txt
+# Works with or without an OPENAI_API_KEY (falls back to keyword routing).
+create a UMa network with 19 sites, 400 UEs, at 3.5 GHz, seed 7
+what is the network status
+check for any outages
+fail the site at sector 12
+check for any outages
+give me the impact report
+compensate the outage with 8 steps
+what is the network status
+plot the network
+restore all outages

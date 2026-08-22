@@ -1,0 +1,6 @@
+# Natural-language control layer (optional; the rule-based router needs no API key)
+-r requirements.txt
+langgraph>=0.2
+langchain-core>=0.3
+langchain-openai>=0.2
+pydantic>=2.0

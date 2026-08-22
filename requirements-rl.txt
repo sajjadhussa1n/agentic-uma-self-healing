@@ -1,0 +1,5 @@
+# Training and running the residual RL policy
+-r requirements.txt
+gymnasium>=0.29
+stable-baselines3>=2.2
+torch>=2.0
